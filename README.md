@@ -34,14 +34,15 @@ pip install -r requirements.txt
 
 **3. 下载模型文件**
 
-模型文件约 503MB，需要单独下载：
+模型文件约 503MB，托管在 Hugging Face Hub：
 
 ```bash
 python download_model.py
 ```
 
 或手动下载：
-- 下载链接：[GitHub Releases](https://github.com/LINVCER/image-forgery-detection/releases/download/v1.0/best_model.pth)
+
+- 下载链接：[Hugging Face - LINVCER/image-forgery-detection](https://huggingface.co/LINVCER/image-forgery-detection)
 - 保存到：`checkpoints_maskrcnn/best_model.pth`
 
 **4. 启动应用**

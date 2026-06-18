@@ -1,28 +1,71 @@
 #!/usr/bin/env python3
 """
 模型下载脚本
-从 GitHub Releases 下载预训练的 Mask R-CNN 模型文件
+从 Hugging Face Hub 下载预训练的 Mask R-CNN 模型文件
 """
 
 import os
 import sys
-import urllib.request
-import hashlib
 
 # 配置
 MODEL_DIR = "checkpoints_maskrcnn"
 MODEL_FILE = "best_model.pth"
 MODEL_PATH = os.path.join(MODEL_DIR, MODEL_FILE)
 
-# GitHub Releases 下载地址（请在上传模型后更新此链接）
-DOWNLOAD_URL = "https://github.com/LINVCER/image-forgery-detection/releases/download/v1.0/best_model.pth"
-
-# 模型文件 MD5（可选，用于校验）
-EXPECTED_MD5 = None  # 下载后可填入实际值
+# Hugging Face 仓库信息（上传模型后更新）
+HF_REPO = "LINVCER/image-forgery-detection"
+HF_FILENAME = "best_model.pth"
 
 
-def download_with_progress(url, dest_path):
-    """带进度条的下载函数"""
+def download_from_huggingface():
+    """从 Hugging Face Hub 下载模型"""
+    try:
+        from huggingface_hub import hf_hub_download
+    except ImportError:
+        print("缺少 huggingface_hub 库，正在安装...")
+        import subprocess
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "huggingface_hub"])
+        from huggingface_hub import hf_hub_download
+
+    print(f"正在从 Hugging Face 下载模型...")
+    print(f"  仓库: {HF_REPO}")
+    print(f"  文件: {HF_FILENAME}")
+    print()
+
+    try:
+        # 下载文件
+        downloaded_path = hf_hub_download(
+            repo_id=HF_REPO,
+            filename=HF_FILENAME,
+            local_dir=MODEL_DIR,
+            local_dir_use_symlinks=False
+        )
+
+        # 如果下载到子目录，移动到正确位置
+        if downloaded_path != MODEL_PATH and os.path.exists(downloaded_path):
+            import shutil
+            os.makedirs(MODEL_DIR, exist_ok=True)
+            shutil.move(downloaded_path, MODEL_PATH)
+            # 清理空目录
+            parent = os.path.dirname(downloaded_path)
+            if parent != MODEL_DIR and os.path.exists(parent):
+                try:
+                    os.rmdir(parent)
+                except OSError:
+                    pass
+
+        print("✓ 模型下载完成！")
+        return True
+
+    except Exception as e:
+        print(f"下载失败: {e}")
+        return False
+
+
+def download_with_urllib(url, dest_path):
+    """使用 urllib 下载（备用方案）"""
+    import urllib.request
+
     try:
         response = urllib.request.urlopen(url)
         total_size = int(response.headers.get('Content-Length', 0))
@@ -33,7 +76,8 @@ def download_with_progress(url, dest_path):
 
         print(f"正在下载模型文件...")
         print(f"  目标: {dest_path}")
-        print(f"  大小: {total_size / (1024*1024):.1f} MB")
+        if total_size > 0:
+            print(f"  大小: {total_size / (1024*1024):.1f} MB")
         print()
 
         with open(dest_path, 'wb') as f:
@@ -57,32 +101,8 @@ def download_with_progress(url, dest_path):
         print("✓ 模型下载完成！")
         return True
 
-    except urllib.error.HTTPError as e:
-        print(f"\n下载失败: HTTP Error {e.code}")
-        print(f"  请检查下载链接是否有效: {url}")
-        return False
     except Exception as e:
         print(f"\n下载失败: {e}")
-        return False
-
-
-def verify_md5(file_path, expected_md5):
-    """校验 MD5"""
-    if expected_md5 is None:
-        return True
-    print("正在校验文件...")
-    md5 = hashlib.md5()
-    with open(file_path, 'rb') as f:
-        for block in iter(lambda: f.read(8192), b''):
-            md5.update(block)
-    actual = md5.hexdigest()
-    if actual == expected_md5:
-        print("✓ MD5 校验通过")
-        return True
-    else:
-        print(f"✗ MD5 校验失败")
-        print(f"  期望: {expected_md5}")
-        print(f"  实际: {actual}")
         return False
 
 
@@ -103,17 +123,12 @@ def main():
             print("跳过下载。")
             return True
 
-    # 下载
-    print(f"下载链接: {DOWNLOAD_URL}")
+    # 尝试从 Hugging Face 下载
+    print("下载方式: Hugging Face Hub")
     print()
+    success = download_from_huggingface()
 
-    success = download_with_progress(DOWNLOAD_URL, MODEL_PATH)
-
-    if success:
-        # 校验
-        if EXPECTED_MD5:
-            verify_md5(MODEL_PATH, EXPECTED_MD5)
-
+    if success and os.path.exists(MODEL_PATH):
         size_mb = os.path.getsize(MODEL_PATH) / (1024 * 1024)
         print()
         print(f"模型已保存到: {os.path.abspath(MODEL_PATH)}")
@@ -126,8 +141,11 @@ def main():
         print("下载失败，请尝试以下方法：")
         print("  1. 检查网络连接")
         print("  2. 手动下载模型文件:")
-        print(f"     {DOWNLOAD_URL}")
+        print(f"     https://huggingface.co/{HF_REPO}")
         print(f"     保存到: {os.path.abspath(MODEL_PATH)}")
+        print()
+        print("  或安装 huggingface_hub 后重试:")
+        print("     pip install huggingface_hub")
         return False
 
 
