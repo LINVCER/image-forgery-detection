@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+*.whl
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# PyInstaller
+*.spec
+
+# Model checkpoints (large files)
+checkpoints_maskrcnn/
+*.pth
+*.pt
+*.onnx
+
+# Dataset (large files)
+coco_dataset/
+coco_data/
+coco_data_all/
+coco_dataset_all/
+new_coco/
+data/MNIST/
+train/
+real_images/
+nwe_data/
+logs/
+.sixth/
+
+# 深度学习实验 (excluded per user request)
+深度学习实验/
+
+# 数据可视化 (experiment visualization, not core)
+数据可视化/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary
+*.tmp
+*.log
+*.bak
